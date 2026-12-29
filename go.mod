@@ -4,7 +4,7 @@ go 1.27.3
 
 toolchain go1.27.5
 
-require github.com/ribotic/plugin-sdk v0.4.0
+require github.com/ribotic/plugin-sdk v0.5.0
 
 require (
 	filippo.io/edwards25519 v1.2.0 // indirect
