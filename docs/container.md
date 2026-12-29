@@ -70,17 +70,52 @@ An image with a plugin in it, for a computer without a network, is two lines:
 
 Do not mount a volume on `/ribotic` then: an older volume hides the plugins of the image.
 
-## Develop with it
+## Develop in a container
 
 `ghcr.io/ribotic/cli-dev` is the same `ribotic` on Alpine Linux, with a shell, `git`, `curl`,
 `jq`, `ssh`, the client of Docker with `buildx`, and `ribotic-plugin` to make and sign plugins.
 It is about 65 MB to download. Use it to develop and in CI, and `cli` for the rest: more
 programs are more ways in.
 
-    docker run --rm -it -v ribotic:/ribotic -v "$PWD:/work" --user "$(id -u):$(id -g)" \
-      ghcr.io/ribotic/cli-dev:0.3.0
+Go to your project and open a shell, in PowerShell, bash or zsh:
 
-It has no entrypoint, so a CI system or a dev container can start its own commands. In GitLab:
+    docker run --rm -it --user root -e HOME=/ribotic -v ribotic-dev:/ribotic -v "${PWD}:/work" -v /var/run/docker.sock:/var/run/docker.sock ghcr.io/ribotic/cli-dev:0.3.0
+
+This one line gives you everything:
+
+| Part | What it does |
+| --- | --- |
+| `-v "${PWD}:/work"` | your project, in the directory where the shell starts; changes are on your computer at once |
+| `-v ribotic-dev:/ribotic` | a volume that keeps the plugins, so that they are downloaded once |
+| `-e HOME=/ribotic` | keeps the settings in that volume too, such as the builders of `buildx` |
+| `-v /var/run/docker.sock:...` | the Docker of your computer, for plugins that build images |
+| `--user root` | may use Docker, and may install more with `apk add` |
+
+**On Linux without Docker Desktop**, files that root writes in your project belong to root. Run
+it as yourself instead, with a volume of its own:
+
+    docker run --rm -it --user "$(id -u):$(id -g)" --group-add "$(stat -c %g /var/run/docker.sock)" -e HOME=/ribotic -v ribotic-me:/ribotic -v "${PWD}:/work" -v /var/run/docker.sock:/var/run/docker.sock ghcr.io/ribotic/cli-dev:0.3.0
+
+**The Docker socket is root on your computer.** Whoever can use it can read and change
+everything there. Leave out `-v /var/run/docker.sock:...` when no plugin needs Docker. After a
+`docker login` in the container, the login is in the volume.
+
+### Build images with `ribotic image`
+
+The plugin `image` is not out yet. When it is, this is how it works in the shell of above:
+
+    ribotic plugin install image
+    ribotic image builder create path/to/spec
+    ribotic image build --load --tag my-image:1 path/to/spec
+
+You do the first two once: the volume keeps the plugin and the builder. The image that you
+build is in the Docker of your computer, also after the container is gone. A plugin that starts
+containers with a directory of your project must name the path on your computer, not `/work`;
+`image` sends its files to Docker itself, and does not have this problem.
+
+### In CI
+
+The image has no entrypoint, so a CI system can start its own commands. In GitLab:
 
     greet:
       image: ghcr.io/ribotic/cli-dev:0.3.0
@@ -88,13 +123,26 @@ It has no entrypoint, so a CI system or a dev container can start its own comman
         - ribotic plugin install hello@0.2.0
         - ribotic hello say World
 
-To install more packages, start it with `--user root` and use `apk add`.
+### In an editor
 
-A plugin that builds images needs Docker. This gives it the Docker of the computer:
+For VS Code and other editors with dev containers, put two files in `.devcontainer/` of your
+project. `Dockerfile` adds the library that the server of VS Code needs:
 
-    -v /var/run/docker.sock:/var/run/docker.sock --group-add "$(stat -c %g /var/run/docker.sock)"
+    FROM ghcr.io/ribotic/cli-dev:0.3.0
+    USER root
+    RUN apk add --no-cache libstdc++
 
-Whoever can use that socket is root on the computer. Give it only to plugins that need it.
+`devcontainer.json` gives the same project, volume and Docker as the line above:
+
+    {
+      "build": { "dockerfile": "Dockerfile" },
+      "remoteUser": "root",
+      "containerEnv": { "DOCKER_CONFIG": "/ribotic/.docker" },
+      "mounts": [
+        "source=ribotic-dev,target=/ribotic,type=volume",
+        "source=/var/run/docker.sock,target=/var/run/docker.sock,type=bind"
+      ]
+    }
 
 ## Update
 

@@ -24,7 +24,7 @@ macOS with `chmod +x ribotic`, and put it in a directory of your `PATH` that you
 to. From then on `ribotic` checks its own updates.
 
 There are also container images: `ghcr.io/ribotic/cli`, which is small, and
-`ghcr.io/ribotic/cli-dev`, with a shell and tools for development. See
+`ghcr.io/ribotic/cli-dev`, with a shell and tools for development in your own project. See
 [docs/container.md](docs/container.md).
 
 ## Use
