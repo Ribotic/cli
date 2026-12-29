@@ -4,7 +4,7 @@
 else: no shell, no package manager, no plugins. It runs as user 65532 and is about 8 MB to
 download.
 
-    docker run --rm ghcr.io/ribotic/cli:0.4.0 version
+    docker run --rm ghcr.io/ribotic/cli:0.4.1 version
 
 There are two places for your files:
 
@@ -16,8 +16,8 @@ There are two places for your files:
 ## Keep the plugins in a volume
 
     docker volume create ribotic
-    docker run --rm -v ribotic:/ribotic ghcr.io/ribotic/cli:0.4.0 plugin install hello@0.1.0
-    docker run --rm -v ribotic:/ribotic ghcr.io/ribotic/cli:0.4.0 hello say World
+    docker run --rm -v ribotic:/ribotic ghcr.io/ribotic/cli:0.4.1 plugin install hello@0.1.0
+    docker run --rm -v ribotic:/ribotic ghcr.io/ribotic/cli:0.4.1 hello say World
 
 Without the volume a plugin is gone when the container stops. The volume is only a cache:
 `ribotic` checks the signature and the program at each start, so a plugin that somebody
@@ -33,7 +33,7 @@ not show them: a job in production should not decide by itself whom it trusts. W
 container can allow them, with `RIBOTIC_ALLOW_TRUST=1`:
 
     docker run --rm -e RIBOTIC_ALLOW_TRUST=1 -v ribotic:/ribotic -v "${PWD}:/work:ro" \
-      ghcr.io/ribotic/cli:0.4.0 plugin trust greet --key greet.key.pub
+      ghcr.io/ribotic/cli:0.4.1 plugin trust greet --key greet.key.pub
 
 You need this once: the key is in the volume, and from then on the plugin installs and starts
 without the variable. In `cli-dev`, and in `ribotic` outside a container, the commands always
@@ -43,7 +43,7 @@ or can start containers.
 ## Work on your own files
 
     docker run --rm -v ribotic:/ribotic -v "$PWD:/work" --user "$(id -u):$(id -g)" \
-      ghcr.io/ribotic/cli:0.4.0 hello say World
+      ghcr.io/ribotic/cli:0.4.1 hello say World
 
 On Linux `--user` gives the plugin your rights, so that it can read your files and what it
 writes is yours. Use one volume per user: the plugins belong to the user that installed
@@ -55,14 +55,14 @@ On Linux the container can also share the plugins with a `ribotic` on the comput
 
 This makes it feel like the program itself:
 
-    alias ribotic='docker run --rm -it -v ribotic:/ribotic -v "$PWD:/work" --user "$(id -u):$(id -g)" ghcr.io/ribotic/cli:0.4.0'
+    alias ribotic='docker run --rm -it -v ribotic:/ribotic -v "$PWD:/work" --user "$(id -u):$(id -g)" ghcr.io/ribotic/cli:0.4.1'
 
 ## Lock it down
 
 `ribotic` needs no rights and writes only in `/ribotic`:
 
     docker run --rm --read-only --cap-drop ALL --security-opt no-new-privileges \
-      -v ribotic:/ribotic ghcr.io/ribotic/cli:0.4.0 hello say World
+      -v ribotic:/ribotic ghcr.io/ribotic/cli:0.4.1 hello say World
 
 A plugin may need more, such as `--tmpfs /tmp`. When the plugins are installed, add
 `--network none` if they need no network, and mount the volume with `:ro`.
@@ -75,11 +75,11 @@ them. For your own plugins, copy `ribotic` into an image that has what they need
 
     FROM debian:stable-slim
     RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates git
-    COPY --from=ghcr.io/ribotic/cli:0.4.0 /usr/local/bin/ribotic /usr/local/bin/
+    COPY --from=ghcr.io/ribotic/cli:0.4.1 /usr/local/bin/ribotic /usr/local/bin/
 
 An image with a plugin in it, for a computer without a network, is two lines:
 
-    FROM ghcr.io/ribotic/cli:0.4.0
+    FROM ghcr.io/ribotic/cli:0.4.1
     RUN ["ribotic", "plugin", "install", "hello@0.1.0"]
 
 Do not mount a volume on `/ribotic` then: an older volume hides the plugins of the image.
@@ -98,7 +98,7 @@ programs are more ways in.
 
 Go to your project and open a shell, in PowerShell, bash or zsh:
 
-    docker run --rm -it --user root -e HOME=/ribotic -v ribotic-dev:/ribotic -v "${PWD}:/work" -v /var/run/docker.sock:/var/run/docker.sock ghcr.io/ribotic/cli-dev:0.4.0
+    docker run --rm -it --user root -e HOME=/ribotic -v ribotic-dev:/ribotic -v "${PWD}:/work" -v /var/run/docker.sock:/var/run/docker.sock ghcr.io/ribotic/cli-dev:0.4.1
 
 This one line gives you everything:
 
@@ -113,7 +113,7 @@ This one line gives you everything:
 **On Linux without Docker Desktop**, files that root writes in your project belong to root. Run
 it as yourself instead, with a volume of its own:
 
-    docker run --rm -it --user "$(id -u):$(id -g)" --group-add "$(stat -c %g /var/run/docker.sock)" -e HOME=/ribotic -v ribotic-me:/ribotic -v "${PWD}:/work" -v /var/run/docker.sock:/var/run/docker.sock ghcr.io/ribotic/cli-dev:0.4.0
+    docker run --rm -it --user "$(id -u):$(id -g)" --group-add "$(stat -c %g /var/run/docker.sock)" -e HOME=/ribotic -v ribotic-me:/ribotic -v "${PWD}:/work" -v /var/run/docker.sock:/var/run/docker.sock ghcr.io/ribotic/cli-dev:0.4.1
 
 **The Docker socket is root on your computer.** Whoever can use it can read and change
 everything there. Leave out `-v /var/run/docker.sock:...` when no plugin needs Docker. After a
@@ -137,7 +137,7 @@ containers with a directory of your project must name the path on your computer,
 The image has no entrypoint, so a CI system can start its own commands. In GitLab:
 
     greet:
-      image: ghcr.io/ribotic/cli-dev:0.4.0
+      image: ghcr.io/ribotic/cli-dev:0.4.1
       script:
         - ribotic plugin install hello@0.2.0
         - ribotic hello say World
@@ -148,7 +148,7 @@ For VS Code and other editors with dev containers, put this in `.devcontainer/de
 of your project. It gives the same project, volume and Docker as the line above:
 
     {
-      "image": "ghcr.io/ribotic/cli-dev:0.4.0",
+      "image": "ghcr.io/ribotic/cli-dev:0.4.1",
       "remoteUser": "root",
       "containerEnv": { "DOCKER_CONFIG": "/ribotic/.docker" },
       "mounts": [
@@ -168,7 +168,7 @@ tomorrow.
 Our release workflow on GitHub makes the image from the programs of the signed release,
 and signs it (SLSA build level 3). The job that signs runs no code of `ribotic`:
 
-    gh attestation verify oci://ghcr.io/ribotic/cli:0.4.0 --repo Ribotic/cli \
+    gh attestation verify oci://ghcr.io/ribotic/cli:0.4.1 --repo Ribotic/cli \
       --signer-workflow Ribotic/plugin-sdk/.github/workflows/image.yml
 
 The same goes for `cli-dev`. Each week we look for known vulnerabilities in both images, and
@@ -178,4 +178,4 @@ until its makers bring out a new version. `cli` does not have this problem.
 
 The list of its contents (SBOM) is in the registry with the image:
 
-    docker buildx imagetools inspect ghcr.io/ribotic/cli:0.4.0 --format '{{json .SBOM}}'
+    docker buildx imagetools inspect ghcr.io/ribotic/cli:0.4.1 --format '{{json .SBOM}}'
