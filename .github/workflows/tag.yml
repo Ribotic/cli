@@ -1,0 +1,19 @@
+# Publishes a release of ribotic. The workflow of the SDK builds, signs and checks it.
+name: tag
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions: {}
+
+jobs:
+  release:
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    # By tag and not by commit: ribotic takes only a signer with a version.
+    uses: ribotic/plugin-sdk/.github/workflows/release.yml@v0.1.0
+    with:
+      build: sh build.sh
