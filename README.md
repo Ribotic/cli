@@ -32,7 +32,7 @@ There are also container images: `ghcr.io/ribotic/cli`, which is small, and
 | Command | What it does |
 | --- | --- |
 | `ribotic help [NAME]` | show the commands, or those of a plugin |
-| `ribotic version` | print the version |
+| `ribotic version [--licenses]` | print the version, or the licenses of what is in the program |
 | `ribotic update [--check] [--version V]` | go to the newest release, or to version V |
 | `ribotic plugin list` | show the installed plugins and who signed them |
 | `ribotic plugin install NAME[@VERSION]` | install a plugin, or use another version of it |

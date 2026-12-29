@@ -121,6 +121,8 @@ func (w *world) dir(name string, files map[string][]byte) string {
 func TestPlugin(t *testing.T) {
 	w := newWorld(t)
 	w.do(0, "No plugins are installed")
+	w.do(0, "ribotic 0.5.0", "version")
+	w.do(0, "github.com/sigstore/sigstore-go", "version", "--licenses")
 	w.do(0, "no plugins are installed", "plugin", "list")
 	w.do(exitStart, "image is not installed", "image", "build")
 	w.do(1, "image has no release yet", "plugin", "install", "image")

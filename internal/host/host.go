@@ -4,6 +4,7 @@ package host
 
 import (
 	"context"
+	_ "embed"
 	"errors"
 	"flag"
 	"fmt"
@@ -159,7 +160,7 @@ Usage: ribotic COMMAND [arguments]
 
 Commands:
   plugin    install, update, check and remove plugins
-%s  version   print the version of ribotic
+%s  version   print the version of ribotic, or with --licenses what is in it
   help      show this text, or the commands of a plugin: ribotic help NAME
 `
 
@@ -227,9 +228,19 @@ func (h *Host) help(args []string) error {
 	return w.Flush()
 }
 
+// licenses are those of everything in this program; they have to go with it.
+//
+//go:generate go run github.com/ribotic/plugin-sdk/cmd/ribotic-plugin licenses --out licenses.txt ../../cmd/ribotic
+//go:embed licenses.txt
+var licenses string
+
 func (h *Host) version(args []string) error {
+	if len(args) == 1 && args[0] == "--licenses" {
+		_, err := fmt.Fprint(h.Out, licenses)
+		return err
+	}
 	if len(args) > 0 {
-		return usagef("version takes no arguments")
+		return usagef("version takes no arguments, or --licenses")
 	}
 	_, err := fmt.Fprintf(h.Out, "ribotic %s (commit %s, %s, %s/%s)\n", h.Version, h.Commit, runtime.Version(), runtime.GOOS, runtime.GOARCH)
 	return err
