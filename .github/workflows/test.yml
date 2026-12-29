@@ -85,7 +85,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: Ribotic/plugin-sdk
-          ref: v0.3.0 # as in tag.yml
+          ref: v0.4.0 # as in tag.yml
           path: sdk
           persist-credentials: false
       - name: Build the images and use them as docs/container.md says
@@ -125,7 +125,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: Ribotic/plugin-sdk
-          ref: v0.3.0 # as in tag.yml
+          ref: v0.4.0 # as in tag.yml
           path: sdk
           persist-credentials: false
       - name: Look for known vulnerabilities that have a fix

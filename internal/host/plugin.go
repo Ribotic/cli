@@ -263,7 +263,7 @@ func (h *Host) Find(name, version string) (*plugin, error) {
 // fits checks that this ribotic is new enough for the plugin.
 func (h *Host) fits(m *manifest.Manifest) error {
 	if m.MinHost != "" && manifest.ValidVersion(h.Version) && manifest.Compare(h.Version, m.MinHost) < 0 {
-		return fmt.Errorf("%s %s needs ribotic %s, and this is %s; run 'ribotic update'", m.Name, m.Version, m.MinHost, h.Version)
+		return fmt.Errorf("%s %s needs ribotic %s, and this is %s; %s", m.Name, m.Version, m.MinHost, h.Version, h.newer())
 	}
 	return nil
 }

@@ -23,15 +23,27 @@ const pluginUsage = `Usage: ribotic plugin COMMAND
   update [NAME...]              install the newest version of these plugins, or of all
   verify [NAME...]              check the signature and the program of every version
   remove NAME[@VERSION]         remove a plugin, or one version that is not in use
-  trust NAME --key FILE         trust a public key for one plugin that is not of Ribotic
-  untrust NAME                  take that back; the plugin does not start any more
-
+%s
 A signature says who made a plugin, not that it is safe: a plugin runs with your rights.
 `
 
+const pluginUsageTrust = `  trust NAME --key FILE         trust a public key for one plugin that is not of Ribotic
+  untrust NAME                  take that back; the plugin does not start any more
+`
+
+func (h *Host) pluginUsage() string {
+	if !h.mayTrust() {
+		return fmt.Sprintf(pluginUsage, "")
+	}
+	return fmt.Sprintf(pluginUsage, pluginUsageTrust)
+}
+
 func (h *Host) plugin(ctx context.Context, args []string) error {
 	if len(args) == 0 {
-		return cmpUsage(nil, pluginUsage)
+		return cmpUsage(nil, h.pluginUsage())
+	}
+	if (args[0] == "trust" || args[0] == "untrust") && !h.mayTrust() {
+		return errTrust
 	}
 	fs := flags("plugin " + args[0])
 	from, key := new(string), new(string)
@@ -43,7 +55,7 @@ func (h *Host) plugin(ctx context.Context, args []string) error {
 	}
 	names, err := parse(fs, args[1:])
 	if err != nil {
-		return cmpUsage(err, pluginUsage)
+		return cmpUsage(err, h.pluginUsage())
 	}
 	one := func() (name, version string, err error) {
 		if len(names) != 1 {
@@ -86,7 +98,7 @@ func (h *Host) plugin(ctx context.Context, args []string) error {
 		}
 		return h.trust(name, *key)
 	}
-	return usagef("unknown command %q\n\n%s", "plugin "+args[0], strings.TrimSpace(pluginUsage))
+	return usagef("unknown command %q\n\n%s", "plugin "+args[0], strings.TrimSpace(h.pluginUsage()))
 }
 
 // each does the same for the given plugins or for all, and goes on after an error.

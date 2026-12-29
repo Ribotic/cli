@@ -50,6 +50,11 @@ type Host struct {
 	Out     io.Writer
 	Err     io.Writer
 
+	// Image is the container image that ribotic runs in, or empty.
+	Image string
+	// AllowTrust allows plugin trust and untrust in the image cli.
+	AllowTrust bool
+
 	// What a test replaces.
 	Official     map[string]string
 	GitHub       string
@@ -62,7 +67,7 @@ type Host struct {
 
 // New returns the host for a release of ribotic.
 func New(home, version, commit string) *Host {
-	return &Host{
+	h := &Host{
 		Home: home, Version: version, Commit: commit, Out: os.Stdout, Err: os.Stderr,
 		Official: Official, GitHub: release.GitHub, EmbeddedRoot: sigstore.EmbeddedRoot, FetchRoot: sigstore.FetchRoot,
 		Workflow: func(repository string, root []byte) trust.Publisher {
@@ -70,6 +75,8 @@ func New(home, version, commit string) *Host {
 		},
 		Launch: launch.Run, Executable: executable,
 	}
+	h.container()
+	return h
 }
 
 func (h *Host) agent() string { return "ribotic/" + h.Version }
@@ -110,7 +117,7 @@ func (h *Host) done(err error) int {
 	if err == nil {
 		return 0
 	}
-	fmt.Fprintln(h.Err, "ribotic:", err)
+	fmt.Fprintln(h.Err, "ribotic:", h.text(err))
 	if _, ok := errors.AsType[errUsage](err); ok {
 		return exitUsage
 	}
@@ -125,7 +132,7 @@ func (h *Host) start(arg string, args []string) int {
 	}
 	p, err := h.Find(name, version)
 	if err != nil {
-		fmt.Fprintln(h.Err, "ribotic:", err)
+		fmt.Fprintln(h.Err, "ribotic:", h.text(err))
 		return exitStart
 	}
 	env := append(os.Environ(), fmt.Sprintf("RIBOTIC_PROTOCOL=%d", manifest.Protocol), "RIBOTIC_VERSION="+h.Version)
@@ -152,20 +159,24 @@ Usage: ribotic COMMAND [arguments]
 
 Commands:
   plugin    install, update, check and remove plugins
-  update    replace ribotic with its newest release
-  version   print the version of ribotic
+%s  version   print the version of ribotic
   help      show this text, or the commands of a plugin: ribotic help NAME
 `
+
+const usageUpdate = "  update    replace ribotic with its newest release\n"
 
 func (h *Host) help(args []string) error {
 	if len(args) > 1 {
 		return usagef("help takes one name")
 	}
 	if len(args) == 1 && args[0] == "plugin" {
-		_, err := fmt.Fprint(h.Out, pluginUsage)
+		_, err := fmt.Fprint(h.Out, h.pluginUsage())
 		return err
 	}
 	if len(args) == 1 && args[0] == "update" {
+		if !h.mayUpdate() {
+			return errUpdate
+		}
 		_, err := fmt.Fprint(h.Out, updateUsage)
 		return err
 	}
@@ -189,7 +200,11 @@ func (h *Host) help(args []string) error {
 		}
 		return w.Flush()
 	}
-	if _, err := fmt.Fprint(h.Out, usage); err != nil {
+	update := usageUpdate
+	if !h.mayUpdate() {
+		update = ""
+	}
+	if _, err := fmt.Fprintf(h.Out, usage, update); err != nil {
 		return err
 	}
 	names, err := h.installed()
@@ -230,6 +245,9 @@ It never does so by itself.
 `
 
 func (h *Host) update(ctx context.Context, args []string) error {
+	if !h.mayUpdate() {
+		return errUpdate
+	}
 	fs := flags("update")
 	check := fs.Bool("check", false, "")
 	version := fs.String("version", "", "")

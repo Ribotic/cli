@@ -61,6 +61,9 @@ publisher signs it with a key. You say once that you trust that key, for that pl
 `--from` can also be a directory. This is the way for your own plugins too, while you
 develop them or inside a company. `ribotic plugin untrust greet` takes the trust back.
 
+In the container image `cli` these two commands work only with `RIBOTIC_ALLOW_TRUST=1`, and in
+both images there is no `ribotic update`: see [docs/container.md](docs/container.md).
+
 ## What is checked
 
 - **Who.** A plugin of Ribotic must be signed by our release workflow on GitHub, for the

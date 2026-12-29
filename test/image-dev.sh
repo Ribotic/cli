@@ -19,6 +19,10 @@ docker run --rm --cap-drop ALL --security-opt no-new-privileges --network none \
   ribotic-plugin pack --version 0.0.1 dist
   ribotic-plugin keygen --out greet.key
   ribotic-plugin sign --key greet.key dist
+  ribotic help plugin | grep -q "untrust NAME"
+  if ribotic help | grep "replace ribotic"; then exit 1; fi
+  if out="$(ribotic update 2>&1)"; then exit 1; fi
+  echo "$out" | grep "is not supported in a container"
   ribotic plugin trust greet --key greet.key.pub
   ribotic plugin install greet --from dist
   ribotic greet World | grep -x "hello World, from ribotic $(ribotic version | cut -d" " -f2)"

@@ -122,6 +122,9 @@ func (h *Host) key(name string) (trust.Key, error) {
 		return trust.Key{}, err
 	}
 	text, ok := keys[name]
+	if !ok && !h.mayTrust() {
+		return trust.Key{}, fmt.Errorf("%s is no plugin of Ribotic, and you trust no key for it; %w", name, errTrust)
+	}
 	if !ok {
 		return trust.Key{}, fmt.Errorf("%s is no plugin of Ribotic, and you trust no key for it; 'ribotic plugin trust %s --key FILE' adds the key of its publisher", name, name)
 	}
