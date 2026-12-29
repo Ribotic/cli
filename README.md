@@ -19,8 +19,9 @@ first time. This needs the [GitHub CLI](https://cli.github.com):
     gh attestation verify ribotic-linux-amd64 --repo Ribotic/cli \
       --signer-workflow Ribotic/plugin-sdk/.github/workflows/release.yml
 
-Then rename it to `ribotic` (`ribotic.exe` on Windows) and put it in a directory of your
-`PATH` that you can write to. From then on `ribotic` checks its own updates.
+Then rename it to `ribotic` (`ribotic.exe` on Windows), make it executable on Linux and
+macOS with `chmod +x ribotic`, and put it in a directory of your `PATH` that you can write
+to. From then on `ribotic` checks its own updates.
 
 ## Use
 

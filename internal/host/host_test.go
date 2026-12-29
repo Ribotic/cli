@@ -139,6 +139,7 @@ func TestPlugin(t *testing.T) {
 
 	w.image("1.1.0", nil)
 	w.do(0, "image 1.1.0 is installed", "plugin", "update")
+	w.do(0, "image 1.1.0 is the newest version, and it is here already", "plugin", "update")
 	w.do(0, "1.0.0", "plugin", "list")
 	w.do(7, "", "image@1.0.0", "build")
 	w.do(0, "image 1.0.0 is installed", "plugin", "install", "image@1.0.0") // to go back by name
@@ -277,7 +278,7 @@ func TestOwnKey(t *testing.T) {
 	w.do(1, "with --from", "plugin", "install", "deploy")
 	w.do(0, "deploy 1.0.0 is installed", "plugin", "install", "deploy", "--from", dist)
 	w.do(7, "", "deploy")
-	w.do(0, "deploy 1.0.0 is installed", "plugin", "update") // from the same place
+	w.do(0, "deploy 1.0.0 is the newest version", "plugin", "update") // from the same place
 
 	// The key is for one plugin only, and never for one of ours.
 	w.do(1, "you trust no key for it", "plugin", "install", "other", "--from", w.dir("", rel(t, k, "other", "1.0.0", nil)))

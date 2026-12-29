@@ -136,15 +136,18 @@ func (h *Host) Install(ctx context.Context, name, version, from string) error {
 	if err := h.fits(m); err != nil {
 		return err
 	}
+	result := "is installed"
 	if _, err := h.open(name, m.Version, p); err != nil {
 		if err := h.download(ctx, source, p, m, data, signature); err != nil {
 			return err
 		}
+	} else if s, err := h.state(name); version == "" && err == nil && s.Version == m.Version {
+		result = "is the newest version, and it is here already"
 	}
 	if err := h.setState(name, state{Version: m.Version, From: from}); err != nil {
 		return err
 	}
-	_, err = fmt.Fprintf(h.Out, "%s %s is installed; signed by %s\n", name, m.Version, p)
+	_, err = fmt.Fprintf(h.Out, "%s %s %s; signed by %s\n", name, m.Version, result, p)
 	return err
 }
 
