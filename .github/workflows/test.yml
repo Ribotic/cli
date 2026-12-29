@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
   schedule:
     - cron: "17 5 * * 1" # a vulnerability can become known without a change here
 
@@ -84,16 +85,56 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: Ribotic/plugin-sdk
-          ref: v0.2.0 # as in tag.yml
+          ref: v0.3.0 # as in tag.yml
           path: sdk
           persist-credentials: false
-      - name: Build the image and use it as docs/container.md says
+      - name: Build the images and use them as docs/container.md says
         run: |
-          # The BuildKit of the release: an older one gives /ribotic other rights.
-          buildkit="$(sed -n 's/^  BUILDKIT: //p' sdk/.github/workflows/image.yml)"
-          docker buildx create --use --driver docker-container --driver-opt "image=${buildkit:?}"
-          sh sdk/image/build.sh dist --platform linux/amd64 --load --tag ribotic:test
+          docker buildx create --use --driver docker-container --driver-opt "image=$(sh sdk/image/tool.sh buildkit)"
+          for variant in cli cli-dev; do
+            sh sdk/image/build.sh "$variant" dist --platform linux/amd64 --load --tag "ribotic:$variant"
+          done
           mkdir work
           cp -r greet "$RUNNER_TEMP/test.key.pub" work/
           chmod -R a+rX work
-          sh test/image.sh ribotic:test "$PWD/work"
+          sh test/image.sh ribotic:cli "$PWD/work"
+          sh test/image-dev.sh ribotic:cli-dev
+      - name: Look for known vulnerabilities that have a fix
+        run: |
+          for variant in cli cli-dev; do
+            docker save "ribotic:$variant" --output "$variant.tar"
+            sh test/scan.sh "$(sh sdk/image/tool.sh trivy)" "$variant.tar"
+          done
+
+  # The images that people use now: a vulnerability can become known without a change here.
+  published:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: read
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [cli, cli-dev]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Ribotic/plugin-sdk
+          ref: v0.3.0 # as in tag.yml
+          path: sdk
+          persist-credentials: false
+      - name: Look for known vulnerabilities that have a fix
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IMAGE: ghcr.io/ribotic/${{ matrix.variant }}:latest
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker pull "$IMAGE"
+          docker logout ghcr.io
+          docker save "$IMAGE" --output image.tar
+          sh test/scan.sh "$(sh sdk/image/tool.sh trivy)" image.tar

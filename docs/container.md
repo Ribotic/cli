@@ -56,8 +56,8 @@ A plugin may need more, such as `--tmpfs /tmp`. When the plugins are installed, 
 ## Plugins that need other programs
 
 A plugin can start only what is in the image. The plugin `image` (Ribotic Image Foundry)
-starts `docker`, `buildx` and `git`, so it does not run in this image; it will get an image
-of its own. For your own plugins, copy `ribotic` into an image that has what they need:
+starts `docker`, `buildx` and `git`, so it does not run in this image; `cli-dev` below has
+them. For your own plugins, copy `ribotic` into an image that has what they need:
 
     FROM debian:stable-slim
     RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates git
@@ -69,6 +69,32 @@ An image with a plugin in it, for a computer without a network, is two lines:
     RUN ["ribotic", "plugin", "install", "hello@0.1.0"]
 
 Do not mount a volume on `/ribotic` then: an older volume hides the plugins of the image.
+
+## Develop with it
+
+`ghcr.io/ribotic/cli-dev` is the same `ribotic` on Alpine Linux, with a shell, `git`, `curl`,
+`jq`, `ssh`, the client of Docker with `buildx`, and `ribotic-plugin` to make and sign plugins.
+It is about 65 MB to download. Use it to develop and in CI, and `cli` for the rest: more
+programs are more ways in.
+
+    docker run --rm -it -v ribotic:/ribotic -v "$PWD:/work" --user "$(id -u):$(id -g)" \
+      ghcr.io/ribotic/cli-dev:0.3.0
+
+It has no entrypoint, so a CI system or a dev container can start its own commands. In GitLab:
+
+    greet:
+      image: ghcr.io/ribotic/cli-dev:0.3.0
+      script:
+        - ribotic plugin install hello@0.2.0
+        - ribotic hello say World
+
+To install more packages, start it with `--user root` and use `apk add`.
+
+A plugin that builds images needs Docker. This gives it the Docker of the computer:
+
+    -v /var/run/docker.sock:/var/run/docker.sock --group-add "$(stat -c %g /var/run/docker.sock)"
+
+Whoever can use that socket is root on the computer. Give it only to plugins that need it.
 
 ## Update
 
@@ -82,6 +108,11 @@ and signs it (SLSA build level 3). The job that signs runs no code of `ribotic`:
 
     gh attestation verify oci://ghcr.io/ribotic/cli:0.2.0 --repo Ribotic/cli \
       --signer-workflow Ribotic/plugin-sdk/.github/workflows/image.yml
+
+The same goes for `cli-dev`. Each week we look for known vulnerabilities in both images, and
+a new version brings the fixes. For the packages of Alpine we go by the list of Alpine, which
+does not look at the libraries inside a program: `docker buildx` can have vulnerabilities there
+until its makers bring out a new version. `cli` does not have this problem.
 
 The list of its contents (SBOM) is in the registry with the image:
 
