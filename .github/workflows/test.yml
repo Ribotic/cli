@@ -89,6 +89,9 @@ jobs:
           persist-credentials: false
       - name: Build the image and use it as docs/container.md says
         run: |
+          # The BuildKit of the release: an older one gives /ribotic other rights.
+          buildkit="$(sed -n 's/^  BUILDKIT: //p' sdk/.github/workflows/image.yml)"
+          docker buildx create --use --driver docker-container --driver-opt "image=${buildkit:?}"
           sh sdk/image/build.sh dist --platform linux/amd64 --load --tag ribotic:test
           mkdir work
           cp -r greet "$RUNNER_TEMP/test.key.pub" work/
