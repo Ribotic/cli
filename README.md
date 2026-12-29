@@ -6,16 +6,13 @@ their signatures and starts them, and it updates itself. Each function is a plug
     ribotic plugin install image
     ribotic image build
 
-> This is new, and there is no release yet. The plugin `image` (Ribotic Image Foundry,
-> production images for ROS 2) is not out yet either.
+> This is new, and the commands can change until version 1.0.0. The plugin `image` (Ribotic
+> Image Foundry, production images for ROS 2) is not out yet. `hello` is an example that
+> works: `ribotic plugin install hello` and `ribotic hello say World`.
 
 ## Install
 
-Until the first release, build it with Go 1.27:
-
-    go install github.com/ribotic/cli/cmd/ribotic@main
-
-From the first release on, take the program for your platform from the
+Take the program for your platform from the
 [releases](https://github.com/ribotic/cli/releases), and check it before you run it the
 first time. This needs the [GitHub CLI](https://cli.github.com):
 
