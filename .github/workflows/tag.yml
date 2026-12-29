@@ -1,4 +1,5 @@
-# Publishes a release of ribotic. The workflow of the SDK builds, signs and checks it.
+# Publishes a release of ribotic, and then its image. The workflows of the SDK build, sign
+# and check them.
 name: tag
 
 on:
@@ -15,6 +16,17 @@ jobs:
       attestations: write
     # By tag and not by commit: ribotic takes only a signer with a version. The capital
     # goes into the certificate, and "gh attestation verify" looks at it.
-    uses: Ribotic/plugin-sdk/.github/workflows/release.yml@v0.1.0
+    uses: Ribotic/plugin-sdk/.github/workflows/release.yml@v0.2.0
     with:
       build: sh build.sh
+
+  image:
+    needs: release
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    uses: Ribotic/plugin-sdk/.github/workflows/image.yml@v0.2.0
+    with:
+      image: ghcr.io/ribotic/cli

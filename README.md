@@ -23,6 +23,9 @@ Then rename it to `ribotic` (`ribotic.exe` on Windows), make it executable on Li
 macOS with `chmod +x ribotic`, and put it in a directory of your `PATH` that you can write
 to. From then on `ribotic` checks its own updates.
 
+There is also a small container image, `ghcr.io/ribotic/cli`: see
+[docs/container.md](docs/container.md).
+
 ## Use
 
 | Command | What it does |

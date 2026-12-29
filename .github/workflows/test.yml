@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    - cron: "17 5 * * 1" # a vulnerability can become known without a change here
 
 permissions:
   contents: read
@@ -42,6 +44,7 @@ jobs:
           go-version-file: go.mod
       - uses: golangci/golangci-lint-action@7ea8a6a1a5d2fe712d3dd4b2c555144a110eb5b6 # v10.0.0
       - run: go mod tidy -diff
+      - run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
 
   # What a release does, with a key in the place of Sigstore; then a plugin, for real.
   release:
@@ -77,3 +80,17 @@ jobs:
           echo changed >> ~/.local/share/ribotic/plugins/greet/0.0.1/ribotic-greet-linux-amd64
           code=0; "$ribotic" greet say World || code=$?
           test "$code" = 125
+      - name: Get the recipe of the image
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Ribotic/plugin-sdk
+          ref: v0.2.0 # as in tag.yml
+          path: sdk
+          persist-credentials: false
+      - name: Build the image and use it as docs/container.md says
+        run: |
+          sh sdk/image/build.sh dist --platform linux/amd64 --load --tag ribotic:test
+          mkdir work
+          cp -r greet "$RUNNER_TEMP/test.key.pub" work/
+          chmod -R a+rX work
+          sh test/image.sh ribotic:test "$PWD/work"

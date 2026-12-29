@@ -2,7 +2,9 @@ module github.com/ribotic/cli
 
 go 1.27.3
 
-require github.com/ribotic/plugin-sdk v0.1.0
+toolchain go1.27.5
+
+require github.com/ribotic/plugin-sdk v0.2.0
 
 require (
 	filippo.io/edwards25519 v1.2.0 // indirect
